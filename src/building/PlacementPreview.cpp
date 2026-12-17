@@ -2,6 +2,7 @@
 #include "building/BuildCosts.h"
 #include "containers/Containers.h"
 #include "activators/Connections.h"
+#include "aetherium/ServerBridge.h"
 #include "building/BuildingHistory.h"
 #include "building/PlacementPreview.h"
 #include "building/PlacementRotation.h"
@@ -817,7 +818,10 @@ void PlacePreview() {
   if (!moving) {
     if (activePlaceableIndex >= definitions.size())
       return;
-    if (!payment.Pay(definitions[activePlaceableIndex].requiredMaterials)) {
+    // Furniture the player has none of left: the server would refuse it
+    const auto *active = PlaceableRegistry::Resolve(definitions[activePlaceableIndex]);
+    if (!payment.Pay(definitions[activePlaceableIndex].requiredMaterials) ||
+        (active && ServerBridge::Have(active->GetFormID()) == 0)) {
       (void)Util::PlaySoundAt(RE::PlayerCharacter::GetSingleton(), 0x0006BE20,
                               1.F);
       UpdateCosts(true);
@@ -905,6 +909,8 @@ void SelectPlaceableObject(std::int32_t a_direction) {
       spdlog::warn("Could not resolve placeable at index {}.", index);
       continue;
     }
+    if (ServerBridge::Have(baseObject->GetFormID()) == 0)
+      continue; // furniture the player has none of
 
     activePlaceableIndex = index;
     SetBaseObject(baseObject);

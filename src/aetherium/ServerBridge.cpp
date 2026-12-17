@@ -1,14 +1,34 @@
 #include "aetherium/ServerBridge.h"
 #include "building/BuildingManager.h"
 #include "building/PlaceableRegistry.h"
+#include "ui/imgui/UI.h"
 
+#include <mutex>
 #include <nlohmann/json.hpp>
+#include <unordered_map>
 
 namespace SkyBuild::ServerBridge {
 namespace {
 constexpr auto CHANGE_EVENT = "SkyBuild_Change";
 constexpr auto ADOPT_EVENT = "Aetherium_Adopt";
 constexpr auto FORGET_EVENT = "Aetherium_Forget";
+constexpr auto OWNED_EVENT = "Aetherium_Owned";
+
+// The furniture the player has, as the server last said; nothing until it says
+std::mutex haveMutex;
+bool hasAll = false;
+std::unordered_map<RE::FormID, int> owned;
+
+void Own(const nlohmann::json &have) {
+  {
+    std::scoped_lock lock(haveMutex);
+    hasAll = have.value("all", false);
+    owned.clear();
+    for (const auto &[id, count] : have.at("own").items())
+      owned[static_cast<RE::FormID>(std::stoul(id))] = count.get<int>();
+  }
+  UI::LoadPlaceableCarousel(); // the menu shows the new counts
+}
 
 // Set while the server's own pieces are taken in or dropped: those are not reported back
 bool quiet = false;
@@ -56,7 +76,7 @@ public:
     if (!a_event)
       return RE::BSEventNotifyControl::kContinue;
     const std::string name = a_event->eventName.c_str();
-    if (name != ADOPT_EVENT && name != FORGET_EVENT)
+    if (name != ADOPT_EVENT && name != FORGET_EVENT && name != OWNED_EVENT)
       return RE::BSEventNotifyControl::kContinue;
     const std::string text = a_event->strArg.c_str();
     // On the game's own thread, where SkyBuild changes its pieces
@@ -65,6 +85,8 @@ public:
         const auto piece = nlohmann::json::parse(text);
         if (name == ADOPT_EVENT)
           Adopt(piece);
+        else if (name == OWNED_EVENT)
+          Own(piece);
         else
           Forget(piece);
       } catch (const std::exception &e) {
@@ -75,6 +97,18 @@ public:
   }
 };
 } // namespace
+
+int Have(RE::FormID a_base) {
+  auto *object = RE::TESForm::LookupByID<RE::TESBoundObject>(a_base);
+  const auto *definition = object ? PlaceableRegistry::FindUnique(object) : nullptr;
+  if (!definition || !definition->requiredMaterials.empty())
+    return -1;
+  std::scoped_lock lock(haveMutex);
+  if (hasAll)
+    return -1;
+  const auto found = owned.find(a_base);
+  return found == owned.end() ? 0 : found->second;
+}
 
 void Initialize() {
   static Listener listener;

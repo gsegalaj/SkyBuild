@@ -1,6 +1,7 @@
 #include "ui/pack-editor/PackDocument.h"
 #include "building/PackCategories.h"
 #include "activators/Connections.h"
+#include "aetherium/ServerBridge.h"
 #include "ui/imgui/UI.h"
 #include "building/BuildingHistory.h"
 #include "building/BuildingMode.h"
@@ -669,14 +670,22 @@ bool Initialize() {
 }
 void LoadPlaceableCarousel() {
   auto items = std::make_shared<std::vector<Card>>();
-  for (const auto &item : PlacementPreview::GetPlaceables())
+  for (const auto &item : PlacementPreview::GetPlaceables()) {
+    // Furniture the player has none of is left out, and what they have is counted (aetherium/ServerBridge.h)
+    const auto have = ServerBridge::Have(item.formID);
+    if (have == 0)
+      continue;
+    auto name = std::string(item.name.empty() ? "Placeable" : item.name);
+    if (have > 0)
+      name += std::format(" ({})", have);
     items->push_back(
-        {item.formID, std::string(item.name.empty() ? "Placeable" : item.name),
+        {item.formID, std::move(name),
          std::string(item.packName),
          item.extendBasePack ? "SkyBuild" : std::string(item.packName),
          std::string(item.category),
          ThumbnailGenerator::GetRelativePath(item.formID, item.packName)
              .value_or("")});
+  }
   {
     std::scoped_lock lock(stateMutex);
     catalog = std::move(items);
