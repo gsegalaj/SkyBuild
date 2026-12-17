@@ -1,0 +1,32 @@
+# Builds SkyBuild.dll on GitHub's Windows machines, for the Aetherium server's players.
+name: Build
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-2022
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Where vcpkg is
+        shell: bash
+        run: |
+          mkdir -p vcpkg-cache
+          echo "VCPKG_ROOT=$VCPKG_INSTALLATION_ROOT" >> "$GITHUB_ENV"
+      # The built libraries, so a second build skips them
+      - uses: actions/cache@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'cmake/x64-windows-skse.cmake') }}
+      - name: Configure
+        run: cmake --preset build-release-msvc -DDEPLOY_TO_MODS=OFF
+      - name: Build
+        run: cmake --build --preset release-msvc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkyBuild
+          path: build/msvc/Release/SkyBuild.dll
