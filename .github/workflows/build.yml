@@ -8,6 +8,7 @@ jobs:
     runs-on: windows-2022
     env:
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
+      CL: /MP # every core compiles: the Visual Studio projects otherwise compile one file at a time
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,13 +18,25 @@ jobs:
         run: |
           mkdir -p vcpkg-cache
           echo "VCPKG_ROOT=$VCPKG_INSTALLATION_ROOT" >> "$GITHUB_ENV"
+          echo "COMMONLIB=$(git rev-parse HEAD:extern/CommonLibSSE-NG)" >> "$GITHUB_ENV"
       # The built libraries, so a second build skips them
       - uses: actions/cache@v4
         with:
           path: vcpkg-cache
           key: vcpkg-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'cmake/x64-windows-skse.cmake') }}
+      # CommonLibSSE-NG built, most of the build's time: kept until its version or the build's settings change
+      - uses: actions/cache@v4
+        id: commonlib
+        with:
+          path: build/msvc/CommonLibSSE
+          key: commonlib-${{ env.COMMONLIB }}-${{ hashFiles('CMakeLists.txt', 'CMakePresets.json', 'vcpkg.json', 'cmake/x64-windows-skse.cmake') }}
       - name: Configure
         run: cmake --preset build-release-msvc -DDEPLOY_TO_MODS=OFF
+      # Kept files carry the time they were built, older than this checkout: made newer, so they are not built again
+      - name: Kept library is up to date
+        if: steps.commonlib.outputs.cache-hit == 'true'
+        shell: pwsh
+        run: Get-ChildItem build/msvc/CommonLibSSE -Recurse -File | ForEach-Object { $_.LastWriteTime = Get-Date }
       - name: Build
         run: cmake --build --preset release-msvc
       - uses: actions/upload-artifact@v4
