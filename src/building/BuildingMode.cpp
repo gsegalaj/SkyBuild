@@ -20,6 +20,7 @@ bool hammerGranted = false;
 bool checkHammerInventory = false;
 
 void ProvideHammer(RE::PlayerCharacter *player) {
+  return; // Aetherium: the server gives the hammer
   if (!checkHammerInventory || hammerGranted || !buildingHammer ||
       !sceneLoaded || !player || !player->Is3DLoaded() ||
       UI::IsGameMenuBlocking(true))

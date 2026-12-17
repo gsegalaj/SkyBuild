@@ -942,18 +942,15 @@ void FinishToolWheel(bool clicked) {
       Terrain::SetEnabled(false);
       BuildingMode::SetEnabled(true);
       BuildingMode::SelectTool(Tool::kBuild);
-    } else if (selected == 1) {
-      BuildingMode::SetEnabled(false);
-      Terrain::SetEnabled(true);
-      Terrain::SelectWheelAction(0);
-    } else if (selected == 2)
-      MapMarkers::Open();
+    } else if (selected == 1 || selected == 2 || selected == 5) {
+      // Aetherium: ground shaping, map markers and creature paths would change one game only
+      RE::SendHUDMessage::ShowHUDMessage("Not on this server.");
+      return;
+    }
     else if (selected == 3)
       Settings::SetMenuOpen(true);
     else if (selected == 4)
       PackEditor::Open();
-    else if (selected == 5)
-      SKSE::GetTaskInterface()->AddTask([] { Navmesh::RequestGeneration(); });
     RefreshPresentation();
     return;
   }

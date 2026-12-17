@@ -103,5 +103,8 @@ GetResolvedPlacedObjects();
 
 /** Clears tracking data without deleting placed references from Skyrim. */
 void RestoreBuilding(const Building &building);
+// Aetherium: a building the server numbers. Unlike RestoreBuilding it leaves the numbering of new buildings
+// alone, so a new one never takes a number the server may hand over later
+void AdoptBuilding(const Building &building);
 void Clear();
 } // namespace SkyBuild::BuildingManager

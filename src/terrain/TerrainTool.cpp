@@ -1133,6 +1133,7 @@ void SetSceneLoaded(bool loaded) {
 bool Ready() { return ready.load(); }
 bool Enabled() { return modeEnabled.load(); }
 void SetEnabled(bool enabled) {
+  enabled = false; // Aetherium: no ground shaping, which changes one game's ground only
   modeEnabled.store(enabled);
   SuspendInput();
   const auto player = RE::PlayerCharacter::GetSingleton();

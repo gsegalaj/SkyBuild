@@ -118,11 +118,7 @@ public:
     }
     return true;
   }
-  void Grant() {
-    for (const auto &[item, amount] : items)
-      player->AddObjectToContainer(item, nullptr, amount, nullptr);
-    items.clear();
-  }
+  void Grant() { items.clear(); } // Aetherium: the server gives the refund
 
 private:
   RE::PlayerCharacter *player{};
@@ -187,6 +183,7 @@ public:
           plan.push_back(
               {sources[i].owner, requirement.item, (*allocation)[i]});
     }
+    return true; // Aetherium: counted only; the server takes the materials
     paid.reserve(plan.size());
     for (const auto &part : plan) {
       const auto count = [&] {

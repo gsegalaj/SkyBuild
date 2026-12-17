@@ -1,4 +1,5 @@
 #include "activators/Connections.h"
+#include "aetherium/ServerBridge.h"
 #include "naming/ReferenceNames.h"
 #include "map-markers/MapMarkers.h"
 #include "building/BuildingManager.h"
@@ -508,6 +509,7 @@ void AddPlacedObject(RE::TESObjectREFR *a_object, BuildingID a_buildingID,
       "Tracking object {:08X} in building {} at ({}, {}, {}). Total: {}.",
       formID, a_buildingID, a_gridPosition.x, a_gridPosition.y,
       a_gridPosition.z, placedObjects.size());
+  ServerBridge::Placed(a_object);
 }
 
 void RemovePlacedObject(RE::TESObjectREFR *a_object) {
@@ -523,6 +525,7 @@ void RemovePlacedObject(RE::FormID a_formID) {
     return;
   }
   const auto buildingID = iterator->second.buildingID;
+  ServerBridge::Removed(a_formID);
   Navmesh::ReferenceRemoved(a_formID);
   UnindexObjectSlots(iterator->first, iterator->second);
   {
@@ -696,6 +699,11 @@ void RestoreBuilding(const Building &building) {
     buildings.try_emplace(building.id, building);
     nextBuildingID = std::max(nextBuildingID, building.id + 1);
   }
+}
+
+void AdoptBuilding(const Building &building) {
+  if (building.id != INVALID_BUILDING_ID)
+    buildings.try_emplace(building.id, building);
 }
 
 void Clear() {

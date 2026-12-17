@@ -1,6 +1,7 @@
 #include "naming/ReferenceNames.h"
 #include "activators/Connections.h"
 #include "containers/Containers.h"
+#include "aetherium/ServerBridge.h"
 #include "navmesh/diagnostics/DebugVisualization.h"
 #include "navmesh/runtime/RuntimeNavmesh.h"
 #include "navmesh/native/NativeAuthoredBasis.h"
@@ -49,6 +50,7 @@ void MessageHandler(SKSE::MessagingInterface::Message *a_message) {
     SkyBuild::Naming::Initialize();
     SkyBuild::Activators::Initialize();
     SkyBuild::Containers::Initialize();
+    SkyBuild::ServerBridge::Initialize();
     break;
 
   case SKSE::MessagingInterface::kPostLoadGame:
