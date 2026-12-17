@@ -819,9 +819,8 @@ void PlacePreview() {
     if (activePlaceableIndex >= definitions.size())
       return;
     // Furniture the player has none of left: the server would refuse it
-    const auto *active = PlaceableRegistry::Resolve(definitions[activePlaceableIndex]);
     if (!payment.Pay(definitions[activePlaceableIndex].requiredMaterials) ||
-        (active && ServerBridge::Have(active->GetFormID()) == 0)) {
+        (state.baseObject && ServerBridge::Have(state.baseObject->GetFormID()) == 0)) {
       (void)Util::PlaySoundAt(RE::PlayerCharacter::GetSingleton(), 0x0006BE20,
                               1.F);
       UpdateCosts(true);
