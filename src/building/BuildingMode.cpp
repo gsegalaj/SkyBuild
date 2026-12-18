@@ -137,7 +137,7 @@ void Deactivate() {
   ModifyMode::Stop();
   PickerMode::Stop();
   PlacementPreview::Stop();
-  UI::SetVisible(hammerReady);
+  UI::SetVisible(false); // Aetherium: closed means gone from the screen, the hammer in hand or not
   spdlog::info("SkyBuild building closed.");
 }
 } // namespace
@@ -199,7 +199,9 @@ void Update(RE::PlayerCharacter *a_player) {
     Deactivate();
   else if (!wasReady)
     SelectTool(InteractionMode::kBuild);
-  UI::SetVisible(hammerReady);
+  // Aetherium: shown while building, not for as long as the hammer is held: Escape closes it (hooks/InputHook.cpp)
+  // and the B wheel's Build opens it again
+  UI::SetVisible(hammerReady && active);
   UI::RefreshPresentation();
   RefreshGameHUD();
   if (active && interactionMode == InteractionMode::kModify)
