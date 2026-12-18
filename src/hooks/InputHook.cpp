@@ -121,6 +121,14 @@ bool HandleButton(const ControlBindings::Event *button) {
       PlacementPreview::CancelMove();
     return true;
   }
+  // Aetherium: Escape leaves building, as it closes the wheel. The tool wheel's own key (the middle mouse)
+  // is the target lock of the server's combat mods
+  if (button->GetDevice() == RE::INPUT_DEVICE::kKeyboard &&
+      button->GetIDCode() == RE::BSKeyboardDevice::Key::kEscape) {
+    if (button->IsDown())
+      BuildingMode::SelectTool(BuildingMode::InteractionMode::kIdle);
+    return true;
+  }
   if (matches(placeAction)) {
     if (button->IsDown()) {
       if (BuildingMode::IsBuildMode())
