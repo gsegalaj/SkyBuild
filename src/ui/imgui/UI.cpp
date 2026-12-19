@@ -842,22 +842,18 @@ bool WheelHasCursor() {
   std::scoped_lock lock(stateMutex);
   return state.wheel && !state.quickWheel && !state.gamepadWheel;
 }
+// Aetherium: the main wheel is not shown. Of its slices only Construction is
+// used on this server (terrain, map markers and navmesh change one game only;
+// settings and the pack editor are the server's), so its key starts building.
 void OpenMainMenu() {
   if (!BuildingMode::IsHammerReady() || IsGameMenuBlocking())
     return;
-  std::scoped_lock lock(stateMutex);
-  if (state.wheel && state.mainWheel) {
-    state.wheel = false;
-    return;
-  }
-  state.wheel = true;
-  state.mainWheel = true;
-  state.gamepadWheel = ControlBindings::gamepadInUse.load();
-  state.quickWheel = Settings::QuickSelectMainMenu();
-  state.wheelX = state.wheelY = 0;
-  state.sector = -1;
-  state.visible = true;
-  visible.store(true);
+  SKSE::GetTaskInterface()->AddTask([] {
+    Terrain::SetEnabled(false);
+    BuildingMode::SetEnabled(true);
+    BuildingMode::SelectTool(Tool::kBuild);
+    RefreshPresentation();
+  });
 }
 void OpenToolWheel() {
   if ((!BuildingMode::IsHammerReady() && !Terrain::Ready()) ||
